@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TYPEW - 多人連線打字對戰</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="app">
+    <!-- Header Bar -->
+    <header>
+      <div class="logo">
+        TYPEW <span>TETR.IO STYLE</span>
+      </div>
+      <div class="user-bar">
+        <label for="nickname-input" style="font-size: 0.9rem; color: var(--text-muted);">玩家暱稱：</label>
+        <input type="text" id="nickname-input" class="input-field" placeholder="輸入名字..." maxlength="12">
+        <button id="btn-save-nickname" class="btn">更新暱稱</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: LOBBY -->
+    <div id="view-lobby" class="view active">
+      <div class="lobby-container">
+        <!-- Room List Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🎮 大廳房間列表</div>
+            <button id="btn-refresh-lobby" class="btn">刷新列表</button>
+          </div>
+          <div id="room-grid" class="room-grid">
+            <!-- Room cards rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Create Room Panel -->
+        <div class="panel" style="align-self: start;">
+          <div class="panel-header">
+            <div class="panel-title">➕ 建立對戰大廳</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div>
+              <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 6px;">房間名稱：</label>
+              <input type="text" id="create-room-name" class="input-field" style="width: 100%;" placeholder="例如：極速打字擂台" maxlength="16">
+            </div>
+            <div>
+              <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 6px;">遊戲模式：</label>
+              <select id="create-room-mode" class="input-field" style="width: 100%;">
+                <option value="mixed">🔀 混合模式 (中+英)</option>
+                <option value="en">🔠 英文模式 (English)</option>
+                <option value="zh">🈴 中文模式 (繁體中文/成語)</option>
+              </select>
+            </div>
+            <button id="btn-create-room" class="btn btn-accent" style="width: 100%; margin-top: 6px; padding: 12px;">建立房間</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: WAITING ROOM -->
+    <div id="view-room" class="view">
+      <div class="room-container">
+        <!-- Players Grid Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <span id="room-title-display" class="panel-title">房間名稱</span>
+              <span id="room-mode-badge" class="room-badge" style="margin-left: 10px;">混合模式</span>
+            </div>
+            <button id="btn-leave-room" class="btn btn-accent">離開房間</button>
+          </div>
+          
+          <div id="player-grid" class="player-grid">
+            <!-- Player cards rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Room Controls Panel -->
+        <div class="panel" style="align-self: start;">
+          <div class="panel-header">
+            <div class="panel-title">⚙️ 房間設定與操作</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div id="host-controls">
+              <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 6px;">變更遊戲模式 (房主專屬)：</label>
+              <select id="room-mode-select" class="input-field" style="width: 100%;">
+                <option value="mixed">🔀 混合模式 (中+英)</option>
+                <option value="en">🔠 英文模式 (English)</option>
+                <option value="zh">🈴 中文模式 (繁體中文/成語)</option>
+              </select>
+            </div>
+
+            <button id="btn-toggle-ready" class="btn btn-success" style="width: 100%; padding: 14px; font-size: 1.1rem;">準備 / 取消準備</button>
+            <button id="btn-start-game" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1.1rem; display: none;">🚀 開始對戰 (房主)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: GAME BATTLE ARENA -->
+    <div id="view-game" class="view">
+      <header style="margin-bottom: 12px; padding: 10px 20px;">
+        <div style="display: flex; gap: 15px; align-items: center;">
+          <span style="font-weight: 700; color: var(--accent-cyan);" id="game-room-name">對戰現場</span>
+          <span id="game-mode-display" class="room-badge">混合模式</span>
+        </div>
+        <div style="display: flex; gap: 20px; font-size: 0.95rem; font-weight: 600;">
+          <div>⏱️ 時間: <span id="game-timer" style="color: var(--accent-yellow);">0s</span></div>
+          <div>⚡ 速度: <span id="game-speed" style="color: var(--accent-cyan);">1.0x</span></div>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <!-- Main Player Area -->
+        <div class="main-board-container">
+          <div class="board-wrapper">
+            <canvas id="main-canvas" class="game-canvas" width="360" height="520"></canvas>
+            <div id="main-ko-overlay" class="ko-banner" style="display: none;">KO !</div>
+          </div>
+
+          <div class="input-area">
+            <input type="text" id="typing-input" class="typing-input" placeholder="按 ENTER 送出..." autocomplete="off" autofocus>
+            <div id="input-feedback" class="input-feedback"></div>
+          </div>
+        </div>
+
+        <!-- Opponents Arena Grid -->
+        <div class="opponents-container">
+          <div class="panel-header" style="margin-bottom: 12px;">
+            <div class="panel-title">👥 對手即時視窗 (<span id="opponent-count">0</span>)</div>
+          </div>
+          <div id="opponents-grid" class="opponents-grid">
+            <!-- Opponent canvas cards dynamically rendered -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal Overlay: Post-Game Settlement -->
+  <div id="modal-settlement" class="modal-overlay" style="display: none;">
+    <div class="settlement-card">
+      <div class="settlement-header">
+        <h2 style="font-size: 1.8rem; color: var(--accent-yellow);">🏆 對戰結算 - 榮譽頒獎台</h2>
+        <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;">本局榮譽大獎得主公告</div>
+      </div>
+      
+      <div id="awards-container" class="awards-grid">
+        <!-- Award cards dynamically rendered -->
+      </div>
+
+      <div style="text-align: center; margin-top: 24px;">
+        <button id="btn-close-settlement" class="btn btn-primary" style="padding: 12px 30px; font-size: 1.1rem;">返回房間大廳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/socketHandler.js"></script>
+  <script src="js/gameEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
