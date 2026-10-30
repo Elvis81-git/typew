@@ -111,53 +111,53 @@ const GameEngine = (() => {
 
     // 5. Draw Combo & Score Overlay
     mainCtx.save();
-    mainCtx.font = 'bold 14px "Segoe UI", sans-serif';
+    mainCtx.font = 'bold 18px "Segoe UI", sans-serif';
     mainCtx.fillStyle = '#00f3ff';
-    mainCtx.fillText(`SCORE: ${player.score}`, 12, 24);
+    mainCtx.fillText(`SCORE: ${player.score}`, 16, 30);
 
     if (player.combo > 1) {
       mainCtx.fillStyle = '#ffcc00';
-      mainCtx.font = 'bold 16px "Segoe UI", sans-serif';
+      mainCtx.font = 'bold 20px "Segoe UI", sans-serif';
       mainCtx.shadowColor = '#ffcc00';
       mainCtx.shadowBlur = 8;
-      mainCtx.fillText(`🔥 ${player.combo} COMBO!`, w - 120, 24);
+      mainCtx.fillText(`🔥 ${player.combo} COMBO!`, w - 150, 30);
     }
     mainCtx.restore();
   }
 
   function drawWordCapsule(ctx, text, x, y, isTarget, currentInput) {
     ctx.save();
-    ctx.font = 'bold 16px "Segoe UI", monospace';
+    ctx.font = 'bold 22px "Segoe UI", "Microsoft JhengHei", monospace';
     const textWidth = ctx.measureText(text).width;
-    const paddingX = 14;
-    const paddingY = 8;
+    const paddingX = 18;
+    const paddingY = 10;
     const boxW = textWidth + paddingX * 2;
-    const boxH = 28;
+    const boxH = 38;
 
-    const startX = Math.max(10, Math.min(x - boxW / 2, ctx.canvas.width - boxW - 10));
+    const startX = Math.max(12, Math.min(x - boxW / 2, ctx.canvas.width - boxW - 12));
     const startY = y;
 
     // Background pill
     ctx.beginPath();
-    ctx.roundRect(startX, startY, boxW, boxH, 14);
+    ctx.roundRect(startX, startY, boxW, boxH, 19);
     
     if (isTarget) {
-      ctx.fillStyle = 'rgba(19, 27, 42, 0.95)';
+      ctx.fillStyle = 'rgba(19, 27, 42, 0.96)';
       ctx.strokeStyle = '#00f3ff';
       ctx.shadowColor = '#00f3ff';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 2;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.5;
     } else {
-      ctx.fillStyle = 'rgba(15, 20, 30, 0.85)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(15, 22, 34, 0.92)';
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+      ctx.lineWidth = 1.5;
     }
     ctx.fill();
     ctx.stroke();
 
     // Text rendering with prefix matching highlight
     const textX = startX + paddingX;
-    const textY = startY + 20;
+    const textY = startY + 26;
 
     const trimmedInput = currentInput.trim();
     if (isTarget && trimmedInput && text.startsWith(trimmedInput)) {
@@ -177,7 +177,8 @@ const GameEngine = (() => {
       ctx.shadowBlur = 0;
       ctx.fillText(remainingPart, textX + matchedW, textY);
     } else {
-      ctx.fillStyle = isTarget ? '#ffffff' : '#8a99ad';
+      ctx.fillStyle = isTarget ? '#ffffff' : '#e2e8f0';
+      ctx.shadowBlur = 0;
       ctx.fillText(text, textX, textY);
     }
 
@@ -260,9 +261,9 @@ const GameEngine = (() => {
         opponentCanvases.set(opponent.id, item);
       }
 
-      // Update KO status
+      // Update KO status (Fixed: hide KO banner when alive, show when KO'd)
       item.cardElement.className = `opponent-card ${opponent.alive ? '' : 'ko'}`;
-      item.koOverlay.style.display = opponent.alive ? 'block' : 'none';
+      item.koOverlay.style.display = opponent.alive ? 'none' : 'block';
 
       // Draw opponent thumbnail
       renderOpponentMiniBoard(item.ctx, opponent, item.canvas.width, item.canvas.height);

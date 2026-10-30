@@ -301,15 +301,19 @@ header {
 /* Game View (TETR.IO Style) */
 .game-layout {
   display: grid;
-  grid-template-columns: 380px 1fr;
-  gap: 20px;
+  grid-template-columns: 520px 1fr;
+  gap: 28px;
   flex: 1;
   align-items: start;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1080px) {
   .game-layout {
     grid-template-columns: 1fr;
+    justify-items: center;
   }
 }
 
@@ -318,18 +322,18 @@ header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .board-wrapper {
   position: relative;
   background: #06080d;
   border: 2px solid var(--accent-cyan);
-  border-radius: 12px;
-  box-shadow: 0 0 25px rgba(0, 243, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: 0 0 30px rgba(0, 243, 255, 0.25);
   overflow: hidden;
-  width: 360px;
-  height: 520px;
+  width: 500px;
+  height: 620px;
 }
 
 canvas.game-canvas {
@@ -341,7 +345,7 @@ canvas.game-canvas {
 /* Input Area */
 .input-area {
   width: 100%;
-  max-width: 360px;
+  max-width: 500px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -349,8 +353,8 @@ canvas.game-canvas {
 
 .typing-input {
   width: 100%;
-  padding: 14px 18px;
-  font-size: 1.25rem;
+  padding: 16px 20px;
+  font-size: 1.5rem;
   font-weight: 700;
   text-align: center;
   background: var(--bg-panel);
@@ -359,7 +363,7 @@ canvas.game-canvas {
   color: white;
   outline: none;
   box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
 }
 
 .typing-input:focus {
@@ -368,9 +372,9 @@ canvas.game-canvas {
 }
 
 .input-feedback {
-  height: 24px;
+  height: 28px;
   text-align: center;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   font-weight: 600;
 }
 
@@ -379,8 +383,9 @@ canvas.game-canvas {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 16px;
-  min-height: 580px;
+  padding: 18px;
+  min-height: 690px;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
