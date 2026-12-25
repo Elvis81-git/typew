@@ -14,12 +14,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCreateRoom = document.getElementById('btn-create-room');
   const createRoomName = document.getElementById('create-room-name');
   const createRoomMode = document.getElementById('create-room-mode');
+  const createRoomDifficulty = document.getElementById('create-room-difficulty');
+  const createRoomRule = document.getElementById('create-room-rule');
+  const createShowZhuyin = document.getElementById('create-show-zhuyin');
 
   // Room UI
   const roomTitleDisplay = document.getElementById('room-title-display');
   const roomModeBadge = document.getElementById('room-mode-badge');
+  const roomRuleBadge = document.getElementById('room-rule-badge');
   const playerGrid = document.getElementById('player-grid');
   const roomModeSelect = document.getElementById('room-mode-select');
+  const roomDifficultySelect = document.getElementById('room-difficulty-select');
+  const roomRuleSelect = document.getElementById('room-rule-select');
+  const roomZhuyinToggle = document.getElementById('room-zhuyin-toggle');
   const hostControls = document.getElementById('host-controls');
   const btnToggleReady = document.getElementById('btn-toggle-ready');
   const btnStartGame = document.getElementById('btn-start-game');
@@ -28,11 +35,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // Game UI
   const mainCanvas = document.getElementById('main-canvas');
   const typingInput = document.getElementById('typing-input');
+  const imeLangBadge = document.getElementById('ime-lang-badge');
   const inputFeedback = document.getElementById('input-feedback');
+  const gameTimerLabel = document.getElementById('game-timer-label');
   const gameTimer = document.getElementById('game-timer');
   const gameSpeed = document.getElementById('game-speed');
   const gameRoomName = document.getElementById('game-room-name');
   const gameModeDisplay = document.getElementById('game-mode-display');
+  const gameRuleDisplay = document.getElementById('game-rule-display');
   const mainKoOverlay = document.getElementById('main-ko-overlay');
 
   let currentRoom = null;
@@ -84,21 +94,25 @@ document.addEventListener('DOMContentLoaded', () => {
     },
 
     onGameTick: (data) => {
-      if (data.elapsedTimeSec !== undefined) {
+      if (data.ruleMode === 'timed' && data.remainingTimeSec !== null && data.remainingTimeSec !== undefined) {
+        if (gameTimerLabel) gameTimerLabel.textContent = '剩餘';
+        gameTimer.textContent = `${data.remainingTimeSec}s`;
+      } else if (data.elapsedTimeSec !== undefined) {
+        if (gameTimerLabel) gameTimerLabel.textContent = '時間';
         gameTimer.textContent = `${data.elapsedTimeSec}s`;
       }
       if (data.speedMultiplier !== undefined) {
         gameSpeed.textContent = `${data.speedMultiplier.toFixed(1)}x`;
       }
-      // Combine tick data with currentRoom state for engine rendering
       if (currentRoom) {
         currentRoom.players = data.players;
+        if (data.showZhuyin !== undefined) currentRoom.showZhuyin = data.showZhuyin;
         GameEngine.renderState(currentRoom);
 
-        // Check main player KO status overlay
         const mainPlayer = data.players.find(p => p.id === SocketHandler.getSocketId());
         if (mainPlayer) {
           mainKoOverlay.style.display = mainPlayer.alive ? 'none' : 'block';
+          updateImeLangBadge(mainPlayer);
         }
       }
     },
@@ -193,6 +207,8 @@ document.addEventListener('DOMContentLoaded', () => {
       card.className = 'room-card';
 
       const modeText = room.mode === 'en' ? '英文' : room.mode === 'zh' ? '中文' : '混合';
+      const diffText = room.difficulty === 'easy' ? '🐣新手慢速' : room.difficulty === 'hard' ? '🔥高手極速' : '⚡標準';
+      const ruleText = room.ruleMode === 'survival' ? '💀生存淘汰' : '🏫90秒積分';
 
       card.innerHTML = `
         <div>
@@ -201,6 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="room-badge">${modeText}</span>
           </div>
           <div class="room-info">
+            <div>規則: ${diffText}｜${ruleText}</div>
             <div>房主: ${escapeHtml(room.hostName)}</div>
             <div>人數: ${room.playerCount} / ${room.maxPlayers}</div>
             <div>狀態: ${room.status === 'waiting' ? '🟢 等待中' : '🔴 對戰中'}</div>
@@ -226,7 +243,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     roomTitleDisplay.textContent = room.name;
     const modeMap = { mixed: '🔀 混合模式', en: '🔠 英文模式', zh: '🈴 中文模式' };
+    const diffMap = { easy: '🐣 新手慢速', normal: '⚡ 標準中速', hard: '🔥 高手極速' };
+    const ruleMap = { timed: '🏫 90秒不淘汰積分', survival: '💀 生存淘汰' };
     roomModeBadge.textContent = modeMap[room.mode] || room.mode;
+    if (roomRuleBadge) {
+      roomRuleBadge.textContent = `${diffMap[room.difficulty] || '🐣 新手慢速'}・${ruleMap[room.ruleMode] || '🏫 90秒不淘汰積分'}`;
+    }
 
     // Render Players
     playerGrid.innerHTML = '';
@@ -243,8 +265,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Controls display
-    hostControls.style.display = isHost ? 'block' : 'none';
+    hostControls.style.display = isHost ? 'flex' : 'none';
     roomModeSelect.value = room.mode;
+    if (roomDifficultySelect) roomDifficultySelect.value = room.difficulty || 'easy';
+    if (roomRuleSelect) roomRuleSelect.value = room.ruleMode || 'timed';
+    if (roomZhuyinToggle) roomZhuyinToggle.checked = room.showZhuyin !== false;
     btnStartGame.style.display = isHost ? 'block' : 'none';
 
     // Toggle Ready button state
@@ -264,11 +289,39 @@ document.addEventListener('DOMContentLoaded', () => {
   function setupGameView(room) {
     gameRoomName.textContent = room.name;
     const modeMap = { mixed: '🔀 混合模式', en: '🔠 英文模式', zh: '🈴 中文模式' };
+    const diffMap = { easy: '🐣 新手慢速', normal: '⚡ 標準中速', hard: '🔥 高手極速' };
+    const ruleMap = { timed: '🏫 90秒積分賽', survival: '💀 生存淘汰賽' };
     gameModeDisplay.textContent = modeMap[room.mode] || room.mode;
+    if (gameRuleDisplay) {
+      gameRuleDisplay.textContent = `${diffMap[room.difficulty] || '🐣 新手慢速'}・${ruleMap[room.ruleMode] || '🏫 90秒積分賽'}`;
+    }
+    if (gameTimerLabel) gameTimerLabel.textContent = room.ruleMode === 'timed' ? '剩餘' : '時間';
+    gameTimer.textContent = room.ruleMode === 'timed' ? `${room.timeLimitSec || 90}s` : '0s';
     typingInput.value = '';
     inputFeedback.textContent = '';
     mainKoOverlay.style.display = 'none';
     GameEngine.updateTypedText('');
+  }
+
+  function updateImeLangBadge(player) {
+    if (!imeLangBadge) return;
+    if (!player || !player.words || player.words.length === 0) {
+      imeLangBadge.className = 'ime-lang-badge';
+      imeLangBadge.textContent = '💡 等待下一個目標字詞掉落...';
+      return;
+    }
+    let lowest = player.words[0];
+    for (const w of player.words) {
+      if (w.y > lowest.y) lowest = w;
+    }
+    if (lowest.lang === 'zh' || /[\u4e00-\u9fff]/.test(lowest.text)) {
+      imeLangBadge.className = 'ime-lang-badge ime-zh';
+      const zy = (currentRoom && currentRoom.showZhuyin !== false && lowest.zhuyin) ? `（${lowest.zhuyin}）` : '';
+      imeLangBadge.textContent = `🈴 目前目標：中文【${lowest.text}】${zy} — 請確認已切到中文注音輸入法`;
+    } else {
+      imeLangBadge.className = 'ime-lang-badge ime-en';
+      imeLangBadge.textContent = `🔠 目前目標：英文【${lowest.text}】— 請切換為半形英文輸入`;
+    }
   }
 
   // Handle Input typing and ENTER submit
@@ -311,13 +364,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnRefreshLobby.addEventListener('click', () => {
-    SocketHandler.init({});
+    SocketHandler.requestLobbyList();
+    showToast('已刷新大廳列表！');
   });
 
   btnCreateRoom.addEventListener('click', () => {
     const rName = createRoomName.value.trim();
     const mode = createRoomMode.value;
-    SocketHandler.createRoom(rName, mode);
+    const difficulty = createRoomDifficulty ? createRoomDifficulty.value : 'easy';
+    const ruleMode = createRoomRule ? createRoomRule.value : 'timed';
+    const showZhuyin = createShowZhuyin ? createShowZhuyin.checked : true;
+    SocketHandler.createRoom(rName, mode, { difficulty, ruleMode, showZhuyin });
   });
 
   btnLeaveRoom.addEventListener('click', () => {
@@ -328,9 +385,19 @@ document.addEventListener('DOMContentLoaded', () => {
     SocketHandler.toggleReady();
   });
 
-  roomModeSelect.addEventListener('change', () => {
-    SocketHandler.changeMode(roomModeSelect.value);
-  });
+  function emitHostSettingsUpdate() {
+    SocketHandler.updateRoomSettings({
+      mode: roomModeSelect.value,
+      difficulty: roomDifficultySelect ? roomDifficultySelect.value : 'easy',
+      ruleMode: roomRuleSelect ? roomRuleSelect.value : 'timed',
+      showZhuyin: roomZhuyinToggle ? roomZhuyinToggle.checked : true
+    });
+  }
+
+  roomModeSelect.addEventListener('change', emitHostSettingsUpdate);
+  if (roomDifficultySelect) roomDifficultySelect.addEventListener('change', emitHostSettingsUpdate);
+  if (roomRuleSelect) roomRuleSelect.addEventListener('change', emitHostSettingsUpdate);
+  if (roomZhuyinToggle) roomZhuyinToggle.addEventListener('change', emitHostSettingsUpdate);
 
   btnStartGame.addEventListener('click', () => {
     SocketHandler.startGame();
@@ -348,6 +415,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.type === 'MISTAKE' && event.playerId === myId) {
       inputFeedback.textContent = `❌ 失誤打錯！平台上升 1 層！`;
       inputFeedback.style.color = '#ff0055';
+    }
+
+    if (event.type === 'SOFT_MISTAKE' && event.playerId === myId) {
+      inputFeedback.textContent = `💡 差一點點！檢查看看「${event.input}」有沒有打錯字或忘了切輸入法（新手模式不扣血）`;
+      inputFeedback.style.color = '#fde047';
+    }
+
+    if (event.type === 'PLATFORM_RESET' && event.playerId === myId) {
+      showToast(`🔄 平台觸頂重整！已幫你清出空間繼續練完整場（扣 20 分）`, 'normal');
+      inputFeedback.textContent = `🔄 已重整平台空間，繼續加油！`;
+      inputFeedback.style.color = '#00f3ff';
     }
 
     if (event.type === 'WORD_MISSED' && event.playerId === myId) {

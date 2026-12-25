@@ -6,9 +6,9 @@ class LobbyManager {
     this.roomIdCounter = 1001;
   }
 
-  createRoom(roomName, hostId, hostName, mode = 'mixed') {
+  createRoom(roomName, hostId, hostName, mode = 'mixed', options = {}) {
     const roomId = `room-${this.roomIdCounter++}`;
-    const room = new GameRoom(roomId, roomName || `${hostName} 的遊戲房`, hostId, hostName, mode);
+    const room = new GameRoom(roomId, roomName || `${hostName} 的遊戲房`, hostId, hostName, mode, options);
     this.rooms.set(roomId, room);
     return room;
   }
@@ -52,6 +52,9 @@ class LobbyManager {
         playerCount: room.players.size,
         maxPlayers: room.maxPlayers,
         mode: room.mode,
+        difficulty: room.difficulty,
+        ruleMode: room.ruleMode,
+        showZhuyin: room.showZhuyin,
         status: room.status
       });
     }

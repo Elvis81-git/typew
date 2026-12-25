@@ -58,8 +58,12 @@ const SocketHandler = (() => {
     if (socket) socket.emit('SET_NICKNAME', name);
   }
 
-  function createRoom(roomName, mode) {
-    if (socket) socket.emit('CREATE_ROOM', { roomName, mode });
+  function createRoom(roomName, mode, options = {}) {
+    if (socket) socket.emit('CREATE_ROOM', { roomName, mode, ...options });
+  }
+
+  function requestLobbyList() {
+    if (socket) socket.emit('GET_LOBBY_LIST');
   }
 
   function joinRoom(roomId) {
@@ -78,6 +82,10 @@ const SocketHandler = (() => {
     if (socket) socket.emit('CHANGE_MODE', mode);
   }
 
+  function updateRoomSettings(settings) {
+    if (socket) socket.emit('UPDATE_ROOM_SETTINGS', settings);
+  }
+
   function startGame() {
     if (socket) socket.emit('START_GAME');
   }
@@ -94,10 +102,12 @@ const SocketHandler = (() => {
     init,
     setNickname,
     createRoom,
+    requestLobbyList,
     joinRoom,
     leaveRoom,
     toggleReady,
     changeMode,
+    updateRoomSettings,
     startGame,
     submitTyping,
     getSocketId

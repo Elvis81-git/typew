@@ -594,3 +594,25 @@ canvas.game-canvas {
   from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
 }
+
+/* 新手友善：目前目標中英輸入法提示條 */
+.ime-lang-badge {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+}
+.ime-lang-badge.ime-zh {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: #facc15;
+  color: #fef08a;
+}
+.ime-lang-badge.ime-en {
+  background: rgba(0, 243, 255, 0.12);
+  border-color: #00f3ff;
+  color: #a5f3fc;
+}

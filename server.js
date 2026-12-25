@@ -39,7 +39,7 @@ io.on('connection', (socket) => {
     socket.emit('LOBBY_LIST_UPDATE', lobbyManager.getRoomList());
   });
 
-  socket.on('CREATE_ROOM', ({ roomName, mode }) => {
+  socket.on('CREATE_ROOM', ({ roomName, mode, difficulty, ruleMode, showZhuyin } = {}) => {
     // Leave previous room if any
     const oldRoom = lobbyManager.leaveCurrentRoom(socket.id);
     if (oldRoom) {
@@ -47,7 +47,11 @@ io.on('connection', (socket) => {
       io.to(oldRoom.id).emit('ROOM_UPDATE', oldRoom.getState());
     }
 
-    const room = lobbyManager.createRoom(roomName, socket.id, socket.nickname, mode);
+    const room = lobbyManager.createRoom(roomName, socket.id, socket.nickname, mode, {
+      difficulty,
+      ruleMode,
+      showZhuyin
+    });
     socket.join(room.id);
 
     socket.emit('ROOM_JOINED', room.getState());
@@ -104,6 +108,15 @@ io.on('connection', (socket) => {
     const room = lobbyManager.getRoomByPlayer(socket.id);
     if (room && room.hostId === socket.id && room.status === 'waiting') {
       room.setMode(mode);
+      io.to(room.id).emit('ROOM_UPDATE', room.getState());
+      io.emit('LOBBY_LIST_UPDATE', lobbyManager.getRoomList());
+    }
+  });
+
+  socket.on('UPDATE_ROOM_SETTINGS', (settings) => {
+    const room = lobbyManager.getRoomByPlayer(socket.id);
+    if (room && room.hostId === socket.id && room.status === 'waiting') {
+      room.setSettings(settings || {});
       io.to(room.id).emit('ROOM_UPDATE', room.getState());
       io.emit('LOBBY_LIST_UPDATE', lobbyManager.getRoomList());
     }

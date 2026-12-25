@@ -104,8 +104,9 @@ const GameEngine = (() => {
         const isTarget = idx === lowestIdx;
         const posX = (word.x / 100) * w;
         const posY = (word.y / 100) * groundY; // Calculate Y relative to current ground line
+        const showZhuyin = currentGameState && currentGameState.showZhuyin !== false;
 
-        drawWordCapsule(mainCtx, word.text, posX, posY, isTarget, currentTypedText);
+        drawWordCapsule(mainCtx, word, posX, posY, isTarget, currentTypedText, showZhuyin);
       });
     }
 
@@ -125,17 +126,30 @@ const GameEngine = (() => {
     mainCtx.restore();
   }
 
-  function drawWordCapsule(ctx, text, x, y, isTarget, currentInput) {
+  function drawWordCapsule(ctx, wordObj, x, y, isTarget, currentInput, showZhuyin) {
+    const text = typeof wordObj === 'string' ? wordObj : wordObj.text;
+    const zhuyin = (typeof wordObj === 'object' && wordObj.zhuyin) ? wordObj.zhuyin : '';
     ctx.save();
     ctx.font = 'bold 22px "Segoe UI", "Microsoft JhengHei", monospace';
     const textWidth = ctx.measureText(text).width;
     const paddingX = 18;
-    const paddingY = 10;
-    const boxW = textWidth + paddingX * 2;
+    const boxW = Math.max(textWidth + paddingX * 2, (showZhuyin && zhuyin) ? 100 : 0);
     const boxH = 38;
 
     const startX = Math.max(12, Math.min(x - boxW / 2, ctx.canvas.width - boxW - 12));
     const startY = y;
+
+    // 新手注音提示繪製在膠囊正上方
+    if (showZhuyin && zhuyin) {
+      ctx.save();
+      ctx.font = 'bold 12px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isTarget ? '#fde047' : '#cbd5e1';
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(zhuyin, startX + boxW / 2, Math.max(14, startY - 5));
+      ctx.restore();
+    }
 
     // Background pill
     ctx.beginPath();
@@ -156,22 +170,22 @@ const GameEngine = (() => {
     ctx.stroke();
 
     // Text rendering with prefix matching highlight
-    const textX = startX + paddingX;
+    const textX = startX + (boxW - textWidth) / 2;
     const textY = startY + 26;
 
     const trimmedInput = currentInput.trim();
-    if (isTarget && trimmedInput && text.startsWith(trimmedInput)) {
+    const prefixMatched = isTarget && trimmedInput &&
+      (text.startsWith(trimmedInput) || text.toLowerCase().startsWith(trimmedInput.toLowerCase()));
+    if (prefixMatched) {
       const matchLength = trimmedInput.length;
       const matchedPart = text.substring(0, matchLength);
       const remainingPart = text.substring(matchLength);
 
-      // Render matched prefix in green
       ctx.fillStyle = '#00ff88';
       ctx.shadowColor = '#00ff88';
       ctx.shadowBlur = 6;
       ctx.fillText(matchedPart, textX, textY);
 
-      // Render remaining in white
       const matchedW = ctx.measureText(matchedPart).width;
       ctx.fillStyle = '#ffffff';
       ctx.shadowBlur = 0;
